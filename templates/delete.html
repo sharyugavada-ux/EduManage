@@ -1,0 +1,23 @@
+{% extends "index.html" %}
+{% block title %}Delete Student{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 reveal">
+        <div class="glass p-4 text-center border-danger">
+            <div id="warn" class="shape" style="height:160px"></div>
+            <h3 class="text-danger">Confirm Deletion</h3>
+            <p>Are you sure you want to delete <strong>{{ student.name }}</strong>
+                (<code>{{ student.usn }}</code>), {{ student.department }}, Semester {{ student.semester }}?</p>
+            <p class="text-secondary">This action cannot be undone.</p>
+            <form method="post" class="d-flex justify-content-center gap-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-danger">Yes, Delete</button>
+                <a class="btn btn-outline-light" href="{{ url_for('view_students') }}">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>if (window.THREE) spinShape('warn', new THREE.OctahedronGeometry(2.3), 0xef4444);</script>
+{% endblock %}

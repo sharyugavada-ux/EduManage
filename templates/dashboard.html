@@ -1,0 +1,146 @@
+{% extends "index.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h2 class="mb-4 reveal">Analytics Dashboard</h2>
+
+<div class="row g-3 mb-4">
+    {% for label, value in [('Total Students', total), ('Active Departments', active_depts), ('Active Semesters',
+    active_sems)] %}
+    <div class="col-6 col-lg-3 reveal" style="animation-delay:{{ loop.index0 * 0.1 }}s">
+        <div class="glass lift p-3 h-100">
+            <div class="text-secondary">{{ label }}</div>
+            <div class="display-5 brand" data-count="{{ value }}">{{ value }}</div>
+        </div>
+    </div>
+    {% endfor %}
+    <div class="col-6 col-lg-3 reveal" style="animation-delay:.3s">
+        <div class="glass lift p-3 h-100">
+            <div class="text-secondary">Largest Department</div>
+            <div class="display-5 brand">{{ top_dept }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-5 reveal">
+        <div class="glass p-3 h-100">
+            <h5>Department Distribution</h5>
+            <canvas id="deptChart"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-7 reveal">
+        <div class="glass p-3 h-100">
+            <h5>Students per Semester</h5>
+            <canvas id="semChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="glass p-3 mb-4 reveal">
+    <h5>3D Department View</h5>
+    <div id="bars3d" class="shape" style="height:380px"></div>
+</div>
+
+<div class="glass p-3 reveal">
+    <h5>Semester-wise Statistics</h5>
+    <div class="table-responsive">
+        <table class="table table-hover text-center align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Department</th>{% for s in semesters %}<th>Sem {{ s }}</th>{% endfor %}<th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in departments %}
+                <tr>
+                    <th>{{ d }}</th>
+                    {% for s in semesters %}<td>{{ matrix[d][s] }}</td>{% endfor %}
+                    <td class="fw-bold">{{ dept_counts[loop.index0] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th>Total</th>{% for n in sem_counts %}<th>{{ n }}</th>{% endfor %}<th>{{ total }}</th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+    const depts = {{ departments| tojson }};
+    const deptCounts = {{ dept_counts| tojson }};
+    const semCounts = {{ sem_counts| tojson }};
+    const colors = ['#6366f1', '#22d3ee', '#f472b6', '#facc15', '#34d399', '#fb923c', '#a78bfa'];
+
+    if (window.Chart) {
+        Chart.defaults.color = '#cbd5e1';
+        new Chart(document.getElementById('deptChart'), {
+            type: 'doughnut',
+            data: { labels: depts, datasets: [{ data: deptCounts, backgroundColor: colors, borderWidth: 0 }] },
+            options: { plugins: { legend: { position: 'bottom' } }, animation: { animateRotate: true, duration: 1400 } }
+        });
+        new Chart(document.getElementById('semChart'), {
+            type: 'bar',
+            data: {
+                labels: semCounts.map((_, i) => 'Sem ' + (i + 1)),
+                datasets: [{ label: 'Students', data: semCounts, backgroundColor: '#6366f1', borderRadius: 8 }]
+            },
+            options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }, animation: { duration: 1400 } }
+        });
+    }
+
+    // 3D bar chart
+    (function () {
+        const view = window.THREE && makeScene(document.getElementById('bars3d'), 12);
+        if (!view) return;
+        const group = new THREE.Group();
+        group.position.y = -2;
+        view.scene.add(group);
+        view.scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+        const light = new THREE.DirectionalLight(0xffffff, 0.8);
+        light.position.set(4, 8, 6);
+        view.scene.add(light);
+
+        function label(text, x, y) {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 64;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 32px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(text, 128, 42);
+            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c) }));
+            sprite.scale.set(2, 0.5, 1);
+            sprite.position.set(x, y, 0.6);
+            group.add(sprite);
+        }
+
+        const max = Math.max(...deptCounts, 1);
+        const bars = deptCounts.map((n, i) => {
+            const h = Math.max((n / max) * 4.5, 0.05);
+            const x = (i - (depts.length - 1) / 2) * 1.5;
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(0.85, h, 0.85),
+                new THREE.MeshStandardMaterial({ color: colors[i] }));
+            bar.position.x = x;
+            bar.userData.h = h;
+            group.add(bar);
+            label(depts[i] + ' (' + n + ')', x, -0.45);
+            return bar;
+        });
+
+        let grow = calm ? 1 : 0;
+        view.start((t) => {
+            grow = Math.min(grow + 0.02, 1);
+            bars.forEach((b) => { b.scale.y = Math.max(grow, 0.01); b.position.y = b.userData.h * grow / 2; });
+            group.rotation.y = Math.sin(t * 0.0005) * 0.3;
+            // Pull the camera back on narrow screens
+            view.camera.position.z = Math.max(9, 14 / view.camera.aspect);
+        });
+    })();
+</script>
+{% endblock %}

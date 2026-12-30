@@ -1,0 +1,31 @@
+{% extends "index.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="row align-items-center g-4 py-4">
+    <div class="col-lg-6 reveal">
+        <h1 class="display-4 fw-bold">College <span class="brand">Management System</span></h1>
+        <p class="lead text-secondary">Manage student records, search instantly and explore live analytics.</p>
+        <a class="btn btn-primary btn-lg me-2" href="{{ url_for('dashboard') if session.user else url_for('login') }}">
+            {{ 'Open Dashboard' if session.user else 'Get Started' }}
+        </a>
+    </div>
+    <div class="col-lg-6">
+        <div id="hero" class="shape"></div>
+    </div>
+</div>
+<div class="row g-4">
+    {% for title, text in [('Student Records', 'Add, view, update and delete student details.'),
+    ('Smart Search', 'Find by name or USN and filter by department and semester.'),
+    ('Analytics', 'Department and semester insights with interactive charts.')] %}
+    <div class="col-md-4 reveal" style="animation-delay:{{ loop.index0 * 0.15 }}s">
+        <div class="glass lift p-4 h-100">
+            <h5>{{ title }}</h5>
+            <p class="text-secondary mb-0">{{ text }}</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>if (window.THREE) spinShape('hero', new THREE.TorusKnotGeometry(1.5, 0.45, 120, 16), 0x22d3ee);</script>
+{% endblock %}

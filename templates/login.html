@@ -1,0 +1,25 @@
+{% extends "index.html" %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-sm-9 col-md-6 col-lg-4 reveal">
+        <div id="cube" class="shape" style="height:180px"></div>
+        <div class="glass p-4">
+            <h3 class="text-center mb-3">Sign in</h3>
+            <form method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label class="form-label" for="username">Username</label>
+                <input class="form-control mb-3" id="username" name="username" autocomplete="username" required
+                    autofocus>
+                <label class="form-label" for="password">Password</label>
+                <input class="form-control mb-4" id="password" type="password" name="password"
+                    autocomplete="current-password" required>
+                <button class="btn btn-primary w-100">Login</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>if (window.THREE) spinShape('cube', new THREE.IcosahedronGeometry(2.4, 1), 0x818cf8);</script>
+{% endblock %}
